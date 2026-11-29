@@ -93,6 +93,12 @@ async function collectFromPanel() {
       at: Date.now(),
       tokenExp,
       wallet: Math.round(Number(user.wallet_balance || user['wallet-balance'] || 0) / 10),
+      owner: {
+        name: [user.first_name, user.last_name].filter(Boolean).join(' ') || (user.legal && user.legal.company_name) || user.username || '',
+        email: user.email || '',
+        id: user.id || null,
+        legal: user.user_type && user.user_type !== 'Actual',
+      },
       vms: out.filter(Boolean),
     };
   } catch (e) {
@@ -376,6 +382,11 @@ function render(data, hist, opts = {}) {
   $('walletHint').textContent = hint;
 
   $('updated').textContent = (opts.cached ? 'آخرین داده‌ی ذخیره‌شده · ' : 'به‌روز شده · ') + timeAgo(data.at);
+  if (data.owner && data.owner.name) {
+    $('ownerName').textContent = data.owner.name;
+    $('ownerMeta').textContent = [data.owner.email, data.owner.id ? 'شناسه ' + fa(data.owner.id).replace(/٬/g, '') : '', fa(data.vms.length) + ' سرور'].filter(Boolean).join(' · ');
+    $('owner').hidden = false;
+  }
   if (data.tokenExp) {
     const left = data.tokenExp - Date.now();
     $('tokenInfo').textContent = left > 0 ? `اعتبار ورود تا ${fa(Math.max(0, left / 3600e3))} ساعت دیگر` : 'نشست پنل منقضی شده';

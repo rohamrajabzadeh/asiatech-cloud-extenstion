@@ -7,7 +7,7 @@
   const now = Date.now();
   const plus = (d) => { const t = new Date(now + d * 864e5); const p = (n) => String(n).padStart(2, '0'); return `${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}:00`; };
   const sample = {
-    at: now - 4 * 60e3, tokenExp: now + 70 * 3600e3, wallet: 18500000,
+    at: now - 4 * 60e3, tokenExp: now + 70 * 3600e3, wallet: 18500000, owner: { name: 'کاربر نمونه', email: 'user@example.com', id: 12345 },
     vms: [
       { id: 1, title: 'web-01', ip: '203.0.113.11', power: 'POWERED_ON', plan: 'AT-VPS-G1', expire: plus(9.4), used: 21813, total: 22878, remain: 1065 },
       { id: 2, title: 'web-02', ip: '203.0.113.12', power: 'POWERED_ON', plan: 'AT-VPS-B2', expire: plus(19.8), used: 7062, total: 7518, remain: 456 },

@@ -39,38 +39,47 @@ body { display: flex; flex-direction: column; overflow: hidden; }
 
 svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
-/* ---------- header ---------- */
+/* ---------- header (neutral) ---------- */
 .top {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 14px 18px;
-  background: linear-gradient(180deg, var(--brand) 0%, var(--brand-600) 100%);
-  color: #fff;
+  padding: 12px 18px;
+  background: #fff; color: var(--ink);
+  border-bottom: 1px solid var(--line);
 }
-.brand { display: flex; align-items: center; gap: 12px; }
-.brand img { border-radius: 9px; box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
-.brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.1px; }
-.sub { margin: 0; font-size: 11.5px; opacity: .8; }
-.top-actions { display: flex; gap: 8px; align-items: center; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand .logo { flex: none; }
+.brand h1 { margin: 0; font-size: 15.5px; font-weight: 700; letter-spacing: -0.1px; }
+.sub { margin: 0; font-size: 11.5px; color: var(--ink-3); }
+.owner {
+  display: flex; align-items: center; gap: 8px; margin-inline-start: 6px; padding: 4px 10px 4px 12px;
+  border-inline-start: 1px solid var(--line); min-width: 0;
+}
+.owner .avatar { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--brand-50); color: var(--brand); flex: none; }
+.owner .avatar svg { width: 16px; height: 16px; }
+.owner div { display: flex; flex-direction: column; min-width: 0; }
+.owner b { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.owner small { font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+.top-actions { display: flex; gap: 8px; align-items: center; flex: none; }
 
 button, .ghost {
   font: inherit; border: 0; cursor: pointer;
-  transition: transform 160ms var(--ease-out), background-color 160ms ease, opacity 160ms ease;
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, opacity 160ms ease, color 160ms ease;
 }
 button:active, .ghost:active { transform: scale(0.97); }
 .primary {
   display: inline-flex; align-items: center; gap: 6px;
   height: 34px; padding: 0 14px; border-radius: 10px;
-  background: #fff; color: var(--brand-600); font-weight: 600;
+  background: var(--brand); color: #fff; font-weight: 600;
 }
 .primary[disabled] { opacity: .7; cursor: default; }
 .primary.spinning svg { animation: spin 700ms linear infinite; }
 .ghost {
   display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px;
-  color: #fff; background: rgba(255,255,255,.14);
+  color: var(--ink-2); background: #f1f4f9;
 }
 @media (hover: hover) and (pointer: fine) {
-  .primary:hover { background: var(--brand-50); }
-  .ghost:hover { background: rgba(255,255,255,.24); }
+  .primary:hover { background: var(--brand-600); }
+  .ghost:hover { background: #e6ebf3; color: var(--ink); }
   .tab:hover { color: var(--ink); }
 }
 @keyframes spin { to { transform: rotate(-360deg); } }
