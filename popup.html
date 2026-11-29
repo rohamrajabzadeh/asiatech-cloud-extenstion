@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>وضعیت سرورهای آسیاتک</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="" width="32" height="32">
+      <div>
+        <h1>سرورهای ابرآسیاتک</h1>
+        <p class="sub" id="updated">در حال بارگذاری…</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <a class="ghost" id="openPanel" href="https://my.cloud.ir/dashboard" target="_blank" title="باز کردن پنل">
+        <svg viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+      </a>
+      <button class="primary" id="refresh" type="button">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        <span>به‌روزرسانی</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="notice" id="notice" hidden></div>
+
+  <section class="summary" id="summary" hidden>
+    <div class="card wallet" id="walletCard">
+      <div class="card-head">
+        <svg viewBox="0 0 24 24"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v3"/><path d="M3 5v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M17 12h4v4h-4a2 2 0 0 1 0-4Z"/></svg>
+        <span>موجودی کیف پول</span>
+      </div>
+      <div class="big"><span id="wallet">—</span><small>تومان</small></div>
+      <div class="hint" id="walletHint"></div>
+    </div>
+    <div class="card stat crit"><div class="num" id="cCrit">۰</div><div class="lbl">فوری</div></div>
+    <div class="card stat warn"><div class="num" id="cWarn">۰</div><div class="lbl">به‌زودی</div></div>
+    <div class="card stat ok"><div class="num" id="cOk">۰</div><div class="lbl">سالم</div></div>
+  </section>
+
+  <nav class="tabs" id="tabs" hidden>
+    <span class="tab-indicator" id="tabIndicator"></span>
+    <button type="button" class="tab active" data-filter="all">همه <b id="tAll"></b></button>
+    <button type="button" class="tab" data-filter="action">نیاز به اقدام <b id="tAction"></b></button>
+    <button type="button" class="tab" data-filter="quota">ماهانه <b id="tQuota"></b></button>
+    <button type="button" class="tab" data-filter="payg">بر اساس مصرف <b id="tPayg"></b></button>
+  </nav>
+
+  <main id="list" class="list"></main>
+
+  <footer class="foot">
+    <span id="tokenInfo"></span>
+    <span>سرعت مصرف از مقایسه‌ی دفعات بازکردن افزونه حساب می‌شود</span>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

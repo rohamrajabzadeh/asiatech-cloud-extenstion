@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "وضعیت سرورهای ابرآسیاتک",
+  "short_name": "Asiatech Monitor",
+  "version": "1.0.0",
+  "description": "ترافیک باقی‌مانده، روزهای تمدید و پیشنهاد شارژ همه‌ی سرورهای ابرآسیاتک، مستقیم از پنل my.cloud.ir",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "وضعیت سرورهای آسیاتک",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://my.cloud.ir/*", "https://bss.asiatech.cloud/*"]
+}
