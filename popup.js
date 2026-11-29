@@ -1,6 +1,9 @@
 'use strict';
 
 const PANEL_HOST = 'my.cloud.ir';
+const PANEL_URL = 'https://my.cloud.ir';
+const IS_WINDOW = new URLSearchParams(location.search).has('win');
+if (IS_WINDOW) document.documentElement.classList.add('win');
 const PAYG_PRICE = 1250;          // toman per GB on pay-as-you-go servers
 const WALLET_CRIT = 3_000_000;    // toman
 const WALLET_WARN = 6_000_000;
@@ -24,6 +27,10 @@ const ICON = {
   zap: '<svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg>',
   check: '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
   alert: '<svg viewBox="0 0 24 24"><path d="m10.3 3.9-8.4 14.5A2 2 0 0 0 3.6 21h16.8a2 2 0 0 0 1.7-2.6L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>',
+  link: '<svg viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
+  cart: '<svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2.5 3h2.6l2.2 11.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 2-1.5L21.5 7H6"/></svg>',
+  power: '<svg viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>',
+  x: '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>',
   clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
 };
 
@@ -70,6 +77,7 @@ async function collectFromPanel() {
         out[idx] = {
           id: v.id,
           title: v.vmtitle || v.name,
+          vmname: v.vmname || null,
           ip: Array.isArray(v.ip) ? v.ip.find((x) => x.includes('.')) || v.ip[0] : v.ip,
           power: v.power_state,
           plan: pkg.title || v.package_instance_name || '',
@@ -90,6 +98,47 @@ async function collectFromPanel() {
   } catch (e) {
     return { error: e.message === 'AUTH' ? 'AUTH' : 'NET', detail: String(e.message || e) };
   }
+}
+
+/* Page-world actions (self-contained, run inside the my.cloud.ir tab). */
+async function pageTrafficPackages(vmId) {
+  const token = localStorage.getItem('token');
+  if (!token) return { error: 'NO_TOKEN' };
+  try {
+    const r = await fetch('https://bss.asiatech.cloud/api/v3/infrastructure/vcenter/vm/package/traffic_packages?vcenter_id=' + vmId,
+      { headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' } });
+    if (r.status === 401) return { error: 'AUTH' };
+    const j = await r.json();
+    return { packages: (j.response || []).filter((p) => p.is_active !== 0) };
+  } catch (e) { return { error: 'NET', detail: String(e) }; }
+}
+
+async function pageBuyTraffic(vmId, trafficId) {
+  const token = localStorage.getItem('token');
+  if (!token) return { error: 'NO_TOKEN' };
+  try {
+    const r = await fetch('https://bss.asiatech.cloud/api/v3/infrastructure/vcenter/vm/package/buy_traffic_package', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vcenter_id: vmId, traffic_id: trafficId }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return { error: 'API', detail: (j.error && j.error.message) || ('HTTP ' + r.status) };
+    return { ok: true, message: j.message || '' };
+  } catch (e) { return { error: 'NET', detail: String(e) }; }
+}
+
+async function pagePowerOn(vmname) {
+  const token = localStorage.getItem('token');
+  if (!token) return { error: 'NO_TOKEN' };
+  try {
+    const r = await fetch('https://bss.asiatech.cloud/api/infrastructure/vcenter/vm/version-two/' + vmname + '/on', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return { error: 'API', detail: (j.error && j.error.message) || ('HTTP ' + r.status) };
+    return { ok: true };
+  } catch (e) { return { error: 'NET', detail: String(e) }; }
 }
 
 /* ------------------------------------------------------------------ */
@@ -189,7 +238,7 @@ function analyse(v, hist) {
       action = { level, icon: 'cal', text: 'فقط تمدید زمانی' };
     } else if (needGb > 0) {
       const p = pickPack(needGb);
-      action = { level, icon: 'zap', text: `بسته‌ی ${p.label}` + (renewSoon ? ' + تمدید' : '') };
+      action = { level, icon: 'zap', text: `بسته‌ی ${p.label}` + (renewSoon ? ' + تمدید' : ''), packGb: p.gb };
     } else if (renewSoon) {
       action = { level, icon: 'cal', text: 'تمدید زمانی' };
     }
@@ -261,6 +310,11 @@ function rowHTML(x) {
       <div class="days ${daysCls}">${ICON.cal}<span>${daysTxt}</span></div>
       <div class="action ${x.action.level}">${ICON[x.action.icon]}<span>${x.action.text}</span></div>
     </div>
+    <div class="ops">
+      <a class="op" href="${PANEL_URL}/datacenter/iaas/view/${x.id}" target="_blank" rel="noopener">${ICON.link}<span>صفحه‌ی سرور</span></a>
+      ${x.payg ? '' : `<button type="button" class="op ${x.level !== 'ok' && x.action.icon === 'zap' ? 'hot' : ''}" data-op="buy" data-id="${x.id}">${ICON.cart}<span>خرید بسته‌ی ترافیک</span></button>`}
+      ${x.off ? `<button type="button" class="op danger" data-op="power" data-id="${x.id}">${ICON.power}<span>روشن کردن</span></button>` : ''}
+    </div>
   </article>`;
 }
 
@@ -293,6 +347,7 @@ function render(data, hist, opts = {}) {
   const items = data.vms.map((v) => analyse(v, hist))
     .sort((a, b) => ORDER[a.level] - ORDER[b.level] || (a.hoursLeft ?? 1e9) - (b.hoursLeft ?? 1e9) || (a.days ?? 1e9) - (b.days ?? 1e9));
   state.items = items;
+  state.data = data;
 
   const crit = items.filter((x) => x.level === 'crit').length;
   const warn = items.filter((x) => x.level === 'warn').length;
@@ -359,9 +414,131 @@ function setupTabs() {
 /* Main                                                               */
 /* ------------------------------------------------------------------ */
 async function activePanelTab() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  try { if (tab && new URL(tab.url).hostname === PANEL_HOST) return tab; } catch (_) {}
-  return null;
+  if (!IS_WINDOW) {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    try { if (tab && new URL(tab.url).hostname === PANEL_HOST) return tab; } catch (_) {}
+  }
+  // Any open panel tab works — the token lives in its localStorage.
+  const tabs = await chrome.tabs.query({ url: 'https://my.cloud.ir/*' });
+  return tabs.find((t) => t.active) || tabs[0] || null;
+}
+
+async function runInPanel(func, args = []) {
+  const tab = await activePanelTab();
+  if (!tab) return { error: 'NO_TAB' };
+  try {
+    const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', func, args });
+    return (r && r.result) || { error: 'NET' };
+  } catch (e) { return { error: 'NET', detail: String(e.message || e) }; }
+}
+
+function errText(res) {
+  if (!res) return 'خطای نامشخص';
+  return res.error === 'NO_TAB' ? 'تب پنل my.cloud.ir باز نیست.'
+    : res.error === 'NO_TOKEN' ? 'در پنل وارد حساب نشده‌اید.'
+    : res.error === 'AUTH' ? 'نشست پنل منقضی شده؛ صفحه را رفرش کنید و دوباره وارد شوید.'
+    : res.detail || 'ارتباط با پنل ناموفق بود.';
+}
+
+/* ------------------------------------------------------------------ */
+/* Sheet (confirm dialogs)                                            */
+/* ------------------------------------------------------------------ */
+function openSheet(html) {
+  const sheet = $('sheet');
+  $('sheetBody').innerHTML = html;
+  sheet.hidden = false;
+  void sheet.offsetHeight;
+  sheet.classList.add('open');
+}
+function closeSheet() {
+  const sheet = $('sheet');
+  if (sheet.hidden) return;
+  sheet.classList.remove('open');
+  setTimeout(() => { if (!sheet.classList.contains('open')) sheet.hidden = true; }, 160);
+}
+
+let toastTimer;
+function toast(text, isError) {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.toggle('error', !!isError);
+  t.hidden = false;
+  void t.offsetHeight;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.classList.remove('show'); setTimeout(() => { t.hidden = true; }, 200); }, 3800);
+}
+
+async function openBuy(x) {
+  openSheet(`<div class="sheet-title">${ICON.cart}<span>خرید بسته‌ی ترافیک · ${escapeHTML(x.title)}</span></div>
+    <div class="sheet-sub">در حال دریافت بسته‌ها…</div><div class="packs"><div class="sk sm"></div><div class="sk sm"></div><div class="sk sm"></div></div>`);
+  const res = await runInPanel(pageTrafficPackages, [x.id]);
+  if (!res || res.error) { $('sheetBody').querySelector('.sheet-sub').textContent = errText(res); $('sheetBody').querySelector('.packs').innerHTML = ''; return; }
+
+  const wallet = (state.data && state.data.wallet) || 0;
+  const packs = res.packages
+    .map((p) => ({ id: p.id, gb: p.unit === 'TB' ? p.traffic * 1000 : p.traffic, toman: Math.round(p.price / 10), name: p.name }))
+    .sort((a, b) => a.gb - b.gb);
+  const suggested = x.action.packGb;
+  let sel = (packs.find((p) => p.gb === suggested) || packs.find((p) => p.toman <= wallet) || packs[0] || {}).id;
+
+  const renewNote = x.days != null && x.days <= 7
+    ? `<div class="note warn">${ICON.alert}<span>${fa(x.days, 1)} روز تا تمدید مانده؛ ترافیک باقی‌مانده موقع تمدید صفر می‌شود. بسته‌ی بزرگ‌تر از نیاز نخرید.</span></div>` : '';
+  const need = x.rate ? `مصرف حدود ${fmtGb(x.rate)} در روز · باقی‌مانده ${fmtGb(x.remain)}` : `باقی‌مانده ${fmtGb(x.remain)}`;
+
+  const draw = () => {
+    const p = packs.find((q) => q.id === sel);
+    const enough = p && p.toman <= wallet;
+    const lasts = p && x.rate ? ` · کافی برای حدود ${fa((p.gb + x.remain) / x.rate, 1)} روز` : '';
+    $('sheetBody').innerHTML = `
+      <div class="sheet-title">${ICON.cart}<span>خرید بسته‌ی ترافیک · ${escapeHTML(x.title)}</span></div>
+      <div class="sheet-sub">${need}</div>
+      ${renewNote}
+      <div class="packs">${packs.map((q) => `
+        <button type="button" class="pack ${q.id === sel ? 'sel' : ''} ${q.toman > wallet ? 'poor' : ''}" data-pack="${q.id}">
+          <b>${fmtGb(q.gb)}</b><span>${fa(q.toman)} تومان</span><small>${fa(q.toman / q.gb)} ت/گیگ${q.gb === suggested ? ' · پیشنهادی' : ''}</small>
+        </button>`).join('')}</div>
+      <div class="sheet-sum">
+        <div><span>کیف پول</span><b>${fa(wallet)} تومان</b></div>
+        <div><span>بعد از خرید</span><b class="${enough ? '' : 'neg'}">${p ? fa(wallet - p.toman) : '—'} تومان</b></div>
+      </div>
+      ${enough ? '' : `<div class="note crit">${ICON.alert}<span>موجودی کیف پول کافی نیست؛ اول کیف پول را شارژ کنید.</span></div>`}
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost-btn" data-close>انصراف</button>
+        <button type="button" class="btn main-btn" id="confirmBuy" ${enough ? '' : 'disabled'}>پرداخت ${p ? fa(p.toman) : ''} تومان از کیف پول${lasts}</button>
+      </div>`;
+  };
+  draw();
+
+  $('sheetBody').onclick = async (e) => {
+    const pb = e.target.closest('[data-pack]');
+    if (pb) { sel = Number(pb.dataset.pack); draw(); return; }
+    if (e.target.closest('#confirmBuy')) {
+      const btn = $('confirmBuy');
+      btn.disabled = true; btn.textContent = 'در حال خرید…';
+      const r = await runInPanel(pageBuyTraffic, [x.id, sel]);
+      if (r && r.ok) { closeSheet(); toast(r.message || 'بسته با موفقیت خریداری شد'); load(); }
+      else { btn.disabled = false; draw(); toast(errText(r), true); }
+    }
+  };
+}
+
+function openPower(x) {
+  openSheet(`
+    <div class="sheet-title">${ICON.power}<span>روشن کردن ${escapeHTML(x.title)}</span></div>
+    <div class="sheet-sub">سرور الان خاموش است. اگر به‌خاطر تمام شدن ترافیک یا اعتبار خاموش شده، اول بسته یا تمدید را بخرید وگرنه دوباره خاموش می‌شود.</div>
+    <div class="sheet-actions">
+      <button type="button" class="btn ghost-btn" data-close>انصراف</button>
+      <button type="button" class="btn main-btn" id="confirmPower">روشن کن</button>
+    </div>`);
+  $('sheetBody').onclick = async (e) => {
+    if (!e.target.closest('#confirmPower')) return;
+    const btn = $('confirmPower');
+    btn.disabled = true; btn.textContent = 'در حال روشن کردن…';
+    const r = await runInPanel(pagePowerOn, [x.vmname]);
+    if (r && r.ok) { closeSheet(); toast('دستور روشن شدن ارسال شد'); setTimeout(load, 4000); }
+    else { btn.disabled = false; btn.textContent = 'روشن کن'; toast(errText(r), true); }
+  };
 }
 
 async function load() {
@@ -375,7 +552,7 @@ async function load() {
   if (!tab) {
     if (cached) {
       render(cached, (await store.get('history')) || {}, { cached: true, animate: true });
-      showNotice(`برای داده‌ی تازه، این افزونه را روی تب <a href="https://my.cloud.ir/dashboard" target="_blank">my.cloud.ir</a> باز کنید.`);
+      showNotice(`برای داده‌ی تازه یک تب <a href="https://my.cloud.ir/dashboard" target="_blank">my.cloud.ir</a> باز و لاگین داشته باشید.`);
     } else {
       $('list').innerHTML = '';
       $('updated').textContent = 'داده‌ای موجود نیست';
@@ -413,4 +590,19 @@ async function load() {
 
 setupTabs();
 $('refresh').addEventListener('click', load);
+$('list').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-op]');
+  if (!b) return;
+  const x = state.items.find((i) => String(i.id) === b.dataset.id);
+  if (!x) return;
+  if (b.dataset.op === 'buy') openBuy(x);
+  if (b.dataset.op === 'power') openPower(x);
+});
+$('sheet').addEventListener('click', (e) => { if (e.target === $('sheet') || e.target.closest('[data-close]')) closeSheet(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+$('openWindow').addEventListener('click', () => {
+  chrome.windows.create({ url: chrome.runtime.getURL('popup.html?win=1'), type: 'popup', width: 900, height: 920 });
+  if (!IS_WINDOW) window.close();
+});
+if (IS_WINDOW) $('openWindow').hidden = true;
 load();
