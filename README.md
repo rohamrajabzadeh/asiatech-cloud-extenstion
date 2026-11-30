@@ -1,35 +1,43 @@
-# افزونه‌ی کروم «وضعیت سرورهای ابرآسیاتک»
+# Asiatech Cloud Server Monitor (Chrome extension)
 
-لیست همه‌ی سرورهای حساب ابرآسیاتک با ترافیک باقی‌مانده، روزهای مانده تا تمدید، تخمین زمان اتمام و پیشنهاد شارژ.
+A Chrome extension for the [Asiatech Cloud](https://my.cloud.ir) panel. It lists every server on your account with its remaining traffic, days until renewal, estimated time until the traffic runs out, and a recharge suggestion. You can also buy traffic packages and power servers on without leaving the popup.
 
-## نصب
-1. در کروم برو به `chrome://extensions`
-2. **Developer mode** (بالا سمت راست) را روشن کن
-3. **Load unpacked** ← پوشه‌ی همین ریپو را انتخاب کن
-4. آیکن افزونه را پین کن
+The UI is in Persian (RTL) and uses the Vazirmatn font.
 
-## استفاده
-- وارد `my.cloud.ir` شو و روی همان تب آیکن افزونه را بزن. توکن ورود مستقیم از همان صفحه خوانده می‌شود (هیچ‌جا ذخیره یا ارسال نمی‌شود؛ فقط به `bss.asiatech.cloud` می‌رود).
-- اگر روی تب دیگری باز شود، آخرین داده‌ی ذخیره‌شده را نشان می‌دهد.
+## Features
+- **Account overview:** owner name and email, wallet balance and how many days it lasts at the current pay-as-you-go spend, plus counts of urgent / soon / healthy servers.
+- **Per server:** traffic progress bar, daily usage, ETA until the traffic package runs out, days until renewal and a suggested action (traffic package size, renewal only, or nothing needed).
+- **Filters:** all, needs action, monthly plans, pay-as-you-go.
+- **Actions:**
+  - **Server page:** opens the server in the panel (`/datacenter/iaas/view/<id>`).
+  - **Buy traffic package:** shows the panel's own package list and prices, preselects the suggested size, and shows the wallet balance before and after. Nothing is charged until you confirm.
+  - **Power on:** only for servers that are off, with a confirmation step.
+- **Large window mode:** Chrome limits extension popups to 600 px in height. The ⛶ button opens the extension in a larger window.
+- **Offline cache:** when no panel tab is open, the last snapshot is shown.
 
-## کارهایی که از داخل افزونه می‌شود کرد
-- **صفحه‌ی سرور:** باز کردن صفحه‌ی همان سرور در پنل (`/datacenter/iaas/view/<id>`)
-- **خرید بسته‌ی ترافیک:** لیست بسته‌ها با قیمت از خود پنل، بسته‌ی پیشنهادی علامت‌دار، موجودی قبل/بعد از خرید؛ پرداخت از کیف پول فقط بعد از تأیید
-- **روشن کردن:** فقط برای سرورهای خاموش، با تأیید
-- **پنجره‌ی بزرگ:** دکمه‌ی ⛶ بالای افزونه (پاپ‌آپ کروم حداکثر ۶۰۰ پیکسل ارتفاع دارد)
+## Install
+1. Clone this repository or download it as a ZIP.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select the repository folder.
+4. Pin the extension.
 
-همه‌ی عملیات از طریق تب باز و لاگین‌شده‌ی my.cloud.ir انجام می‌شود.
+After pulling updates, press the reload button (↻) on the extension card.
 
-## منطق
-| مورد | قاعده |
+## Usage
+Log in at `my.cloud.ir` in any tab, then open the extension. It reads the panel's own login token from that tab and talks only to `bss.asiatech.cloud`. The token is never stored by the extension or sent anywhere else.
+
+## How it decides
+| Item | Rule |
 |---|---|
-| سرعت مصرف | از مقایسه‌ی دفعات باز کردن افزونه (هر ۳۰ دقیقه یک نقطه، ۷ روز). قبل از آن: مصرف دوره ÷ روزهای گذشته از تمدید (شمارنده در هر تمدید ۳۰ روزه صفر می‌شود) |
-| فوری (قرمز) | باقی‌مانده کمتر از مصرف یک روز یا زیر ۵٪، یا ≤ ۲ روز تا تمدید، یا سرور خاموش |
-| به‌زودی (نارنجی) | کمتر از ۳ روز تا اتمام ترافیک یا زیر ۱۵٪، یا ≤ ۵ روز تا تمدید |
-| پیشنهاد بسته | پوشش تا ۷ روز یا تا روز تمدید (هرکدام زودتر)؛ کوچک‌ترین بسته‌ی کافی از ۱۰۰ گیگ / ۲۰۰ گیگ / ۱ / ۳ / ۵ ترا |
-| کیف پول | سرورهای بر اساس مصرف × ۱,۲۵۰ تومان/گیگ؛ زیر ۳ میلیون قرمز، زیر ۶ میلیون نارنجی |
+| Usage rate | Calculated from snapshots taken each time you open the extension (one point per 30 min, kept for 7 days). Until then: traffic used this cycle ÷ days since renewal (monthly counters reset at every 30-day renewal). |
+| Urgent (red) | Less than one day of traffic left or under 5%, ≤ 2 days to renewal, or the server is off. |
+| Soon (orange) | Less than 3 days of traffic left or under 15%, or ≤ 5 days to renewal. |
+| Package suggestion | Covers up to 7 days or until renewal, whichever comes first (leftover traffic is lost at renewal). Smallest sufficient package of 100 GB / 200 GB / 1 / 3 / 5 TB. |
+| Wallet | Pay-as-you-go traffic × 1,250 toman/GB. Below 3M toman is red, below 6M is orange. |
 
-`dev-preview.html` فقط پیش‌نمایش طراحی با داده‌ی نمونه است (با یک وب‌سرور محلی باز شود).
+## Development
+`dev-preview.html` renders the popup with sample data and stubbed Chrome APIs. Serve the folder with any static server (for example `python3 -m http.server`) and open it in a browser.
 
-## فونت
-فونت [Vazirmatn](https://github.com/rastikerdar/vazirmatn) اثر صابر راستی‌کردار، تحت مجوز SIL Open Font License 1.1.
+## Credits
+- Font: [Vazirmatn](https://github.com/rastikerdar/vazirmatn) by Saber Rastikerdar, SIL Open Font License 1.1.
+- Asiatech Cloud logo belongs to Asiatech; included for personal use only.
